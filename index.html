@@ -43,19 +43,19 @@
  #play #summary{min-height:1.5em}
 }
 @media (orientation:landscape) and (min-width:560px){
- #appMain.is-playing{max-width:1500px;padding:6px clamp(10px,2vw,22px) 10px}
+ #appMain.is-playing{max-width:1500px;padding:var(--play-top) max(clamp(10px,2vw,22px),env(safe-area-inset-right)) var(--play-bottom) max(clamp(10px,2vw,22px),env(safe-area-inset-left));--play-top:max(6px,env(safe-area-inset-top));--play-bottom:max(10px,env(safe-area-inset-bottom))}
  #appMain.is-playing h1{font-size:clamp(20px,3vw,27px);line-height:1.2;margin-bottom:6px}
- #play{--stage-height:max(150px,calc(100vh - 104px));--stage-height:max(150px,calc(100dvh - 104px));display:grid;grid-template-columns:minmax(0,calc(var(--stage-height) * 4 / 3)) clamp(190px,24vw,270px);gap:clamp(10px,2vw,22px);justify-content:center;align-items:start}
+ #play{--stage-height:max(120px,calc(100vh - var(--play-top) - var(--play-bottom)));--stage-height:max(120px,calc(100dvh - var(--play-top) - var(--play-bottom)));display:grid;grid-template-columns:minmax(0,calc(var(--stage-height) * 4 / 3)) clamp(190px,21vw,250px);gap:clamp(10px,2vw,22px);justify-content:center;align-items:start}
  .board-pane{grid-column:1;grid-row:1;order:0}
  .win-stage{align-items:flex-start}
  .board-pane.is-won .win-stage{height:auto}
  .play-side{display:block;grid-column:2;grid-row:1;min-width:0}
  #play .meta,#play .tray{width:100%}
  #play .tray{grid-template-columns:repeat(2,minmax(0,1fr))}
- #play .piece{height:clamp(49px,13dvh,112px)}
+ #play .piece{height:var(--side-tile-height,clamp(49px,13dvh,112px))}
  #play #summary{margin-top:0;min-height:3em}
  #play .slide-reference{justify-content:flex-start}
- #play .slide-reference canvas{width:65%;max-width:65%;height:min(20dvh,145px);max-height:none}
+ #play .slide-reference canvas{width:100%;max-width:100%;height:min(32dvh,230px);max-height:none}
 }
 
 /* Separate display help from restart and setup without shrinking touch targets. */
@@ -86,7 +86,7 @@
  #playAssist{max-width:min(53vw,250px)}
  #play.free-play .board-pane.is-won{margin-top:var(--win-offset,0px)}
  #play:not(.free-play) .board-pane.is-won .win-stage{height:auto}
- #play .win-stage{align-items:flex-end}
+ #play .win-stage{height:auto;align-items:flex-start}
  #play .slide-reference{margin:4px 0}
 }
 
@@ -208,11 +208,16 @@ function fitTrayPage(){
  if(sideTray()){
   const vh=Math.min(window.innerHeight,window.visualViewport?.height||window.innerHeight);
   const main=$('appMain'),top=tray.getBoundingClientRect().top-main.getBoundingClientRect().top;
-  const tile=tray.querySelector('.piece')?.getBoundingClientRect().height||Math.max(49,Math.min(112,window.innerHeight*.13));
+  // Decide page capacity from the baseline, not the already-resized tiles.
+  const tile=Math.max(49,Math.min(112,vh*.13));
   const gap=parseFloat(getComputedStyle(tray).rowGap)||0;
   const bottom=parseFloat(getComputedStyle(main).paddingBottom)||0;
   const available=vh-top-bottom-50;
   if(4*tile+3*gap>available+.5)size=2;
+  const rows=Math.max(1,Math.min(size,remaining().length));
+  const limit=Math.min(168,tray.getBoundingClientRect().width*.8);
+  const value=`${Math.max(44,Math.floor(Math.min(limit,(available-(rows-1)*gap)/rows)))}px`;
+  if(play.style.getPropertyValue('--side-tile-height')!==value)play.style.setProperty('--side-tile-height',value);
  }
  if(size===g.pageSize)return;
  const left=remaining(),selected=left.indexOf(g.selected),anchor=selected>=0?selected:g.page*g.pageSize;
